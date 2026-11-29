@@ -28,7 +28,7 @@ TokenScale is a 100% static, client-side AI & Cloud Infrastructure FinOps simula
 - **One-Click GitHub/ADR Markdown Export (`Copy Markdown`)**: Copies a formatted Markdown comparison table with a natural `*Simulated with [TokenScale](...)*` backlink containing the live scenario URL (available on all 6 simulators and the Home Quick Bench).
 - **Pure Native Responsive SVG Charts**: `src/lib/svg-charts.ts` renders horizontal bars, stacked bars, and multi-series/crossover line charts with zero charting library bloat.
 - **One-Click CSV Export**: `src/lib/format.ts` generates clean RFC-4180 CSV downloads for architecture reviews.
-- **Structured SEO & Social Metadata**: `SoftwareApplication` + `FAQPage` JSON-LD schemas plus full `og:image` (`1200×630`) and `twitter:card` tags on all pages.
+- **Structured SEO, Search Console & Analytics**: `SoftwareApplication` + `FAQPage` JSON-LD schemas, full `og:image` (`1200×630`) and `twitter:card` tags, Google Search Console site verification (`google-site-verification`) + `/sitemap.xml`, and Google Analytics 4 (`G-DDKV825X66`) across all pages.
 
 ## Verification & Quality Gates
 
