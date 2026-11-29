@@ -1,9 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SIMULATORS, SITE_ORIGIN, withBase } from '../data/simulators';
+import { ALL_LLM_MODELS, formatRate, getComparisonPairs, modelHref } from '../data/models-seo';
 import pricing from '../data/pricing-2026.json';
 
 const apiSimHref = withBase('/llm-api-cost-calculator/');
+const modelsDirHref = withBase('/models/');
+const topComparisons = getComparisonPairs().slice(0, 8);
 const jsonLd = [
   {
     '@context': 'https://schema.org',
@@ -120,6 +123,37 @@ const jsonLd = [
               <p>{sim.shortDesc}</p>
             </div>
             <span class="matrix-link-text">{sim.ctaLabel} &rarr;</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <div class="container">
+      <div class="control-row" style="margin-bottom:10px;">
+        <h2 style="margin:0;">Model pricing directory &amp; comparisons</h2>
+        <a href={modelsDirHref} style="font-size:var(--text-sm);font-weight:600;">View all {ALL_LLM_MODELS.length} models &amp; {getComparisonPairs().length} comparisons &rarr;</a>
+      </div>
+      <p style="margin:0 0 12px;">
+        Jump directly to an individual model's token cost calculator or side-by-side head-to-head matchup.
+      </p>
+      <div class="model-links-grid">
+        {ALL_LLM_MODELS.map((m) => (
+          <div class="model-link-row">
+            <a href={modelHref(m.id)}>{m.name}</a>
+            <span class="model-link-rate">{formatRate(m.inputPer1M)} / {formatRate(m.outputPer1M)}</span>
+          </div>
+        ))}
+      </div>
+      <div class="link-grid-2" style="margin-top:18px;">
+        {topComparisons.map((pair) => (
+          <a href={pair.href} class="link-card">
+            <div>
+              <h3>{pair.modelA.name} vs {pair.modelB.name}</h3>
+              <p>{pair.tierGroup} &middot; {pair.modelA.provider} vs {pair.modelB.provider}</p>
+            </div>
+            <span class="matrix-link-text">Compare costs &rarr;</span>
           </a>
         ))}
       </div>

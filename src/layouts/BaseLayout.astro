@@ -15,6 +15,7 @@ const fullPath = withBase(canonicalPath);
 const canonicalUrl = `${SITE_ORIGIN}${fullPath}`;
 const currentPath = Astro.url.pathname;
 const homeHref = withBase('/');
+const modelsHref = withBase('/models/');
 const aboutHref = withBase('/about/');
 const sitemapHref = withBase('/sitemap.xml');
 const faviconHref = withBase('/favicon.svg');
@@ -83,6 +84,13 @@ const ogImageUrl = `${SITE_ORIGIN}${withBase('/og-card.png')}`;
             </a>
           ))}
           <a
+            href={modelsHref}
+            class="nav-link"
+            aria-current={currentPath.startsWith(modelsHref) || currentPath.includes('/compare/') ? 'page' : undefined}
+          >
+            Models
+          </a>
+          <a
             href={aboutHref}
             class="nav-link"
             aria-current={currentPath === aboutHref ? 'page' : undefined}
@@ -103,6 +111,7 @@ const ogImageUrl = `${SITE_ORIGIN}${withBase('/og-card.png')}`;
                 {sim.navLabel}
               </option>
             ))}
+            <option value={modelsHref} selected={currentPath.startsWith(modelsHref) || currentPath.includes('/compare/')}>Models &amp; Comparisons</option>
             <option value={aboutHref} selected={currentPath === aboutHref}>Methodology</option>
           </select>
         </div>
@@ -120,6 +129,7 @@ const ogImageUrl = `${SITE_ORIGIN}${withBase('/og-card.png')}`;
         </div>
         <div class="footer-links">
           <a href={homeHref}>All simulators</a>
+          <a href={modelsHref}>Model pricing directory</a>
           <a href={aboutHref}>Methodology &amp; pricing sources</a>
           <a href={sitemapHref}>Sitemap</a>
           <a href="https://rinchan-hoshino.github.io/schemagate/" rel="noopener">SchemaGate Linter</a>

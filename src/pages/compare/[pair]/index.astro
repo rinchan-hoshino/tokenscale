@@ -1,0 +1,541 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import pricing from '../../../data/pricing-2026.json';
+import { SITE_ORIGIN, withBase } from '../../../data/simulators';
+import {
+  cacheDiscountPct,
+  formatContextWindow,
+  formatPriceDiff,
+  formatRate,
+  getComparisonPairs,
+  getModelScenarios,
+  modelHref,
+  type ComparisonPair,
+} from '../../../data/models-seo';
+import { computeSingleLlmModelCost, LLM_API_PRESETS } from '../../../lib/calculators/llm-api';
+import { formatCompactNumber, formatUsd } from '../../../lib/format';
+
+export function getStaticPaths() {
+  return getComparisonPairs().map((pair) => ({
+    params: { pair: pair.slug },
+    props: { pair },
+  }));
+}
+
+interface Props {
+  pair: ComparisonPair;
+}
+
+const { pair } = Astro.props;
+const { modelA, modelB } = pair;
+const canonicalPath = `/compare/${pair.slug}/`;
+const fullUrl = `${SITE_ORIGIN}${withBase(canonicalPath)}`;
+const modelsDirHref = withBase('/models/');
+const fullSimHref = withBase('/llm-api-cost-calculator/');
+
+const defaultInput = {
+  ...LLM_API_PRESETS.scaleup,
+  reasoningMultiplier: 1.5,
+};
+const initA = computeSingleLlmModelCost(modelA, defaultInput);
+const initB = computeSingleLlmModelCost(modelB, defaultInput);
+const cheaperInit = initA.monthlyTotal <= initB.monthlyTotal ? modelA : modelB;
+const diffUsdInit = Math.abs(initA.monthlyTotal - initB.monthlyTotal);
+const diffPctInit =
+  Math.max(initA.monthlyTotal, initB.monthlyTotal) > 0
+    ? Math.round((diffUsdInit / Math.max(initA.monthlyTotal, initB.monthlyTotal)) * 100)
+    : 0;
+
+const scenariosA = getModelScenarios(modelA);
+const scenariosB = getModelScenarios(modelB);
+const scenarioRows = scenariosA.map((sa, idx) => {
+  const sb = scenariosB[idx];
+  const diff = Math.abs(sa.standardMonthly - sb.standardMonthly);
+  const cheaper = sa.standardMonthly <= sb.standardMonthly ? modelA.name : modelB.name;
+  return {
+    label: sa.label,
+    monthlyA: formatUsd(sa.standardMonthly),
+    monthlyB: formatUsd(sb.standardMonthly),
+    diffLabel: diff < 0.01 ? 'Equal' : `${cheaper} saves ${formatUsd(diff)}`,
+  };
+});
+
+const otherPairs = getComparisonPairs()
+  .filter(
+    (p) =>
+      p.slug !== pair.slug &&
+      (p.modelA.id === modelA.id ||
+        p.modelB.id === modelA.id ||
+        p.modelA.id === modelB.id ||
+        p.modelB.id === modelB.id)
+  )
+  .slice(0, 4);
+
+const faqs = [
+  {
+    question: `Which is cheaper: ${modelA.name} or ${modelB.name}?`,
+    answer: `On standard input tokens, ${formatPriceDiff(modelA.inputPer1M, modelB.inputPer1M, modelA.name, modelB.name)} (${formatRate(modelA.inputPer1M)} vs ${formatRate(modelB.inputPer1M)} per 1M). On output tokens, ${formatPriceDiff(modelA.outputPer1M, modelB.outputPer1M, modelA.name, modelB.name)} (${formatRate(modelA.outputPer1M)} vs ${formatRate(modelB.outputPer1M)} per 1M).`,
+  },
+  {
+    question: `How do ${modelA.name} and ${modelB.name} compare on prompt caching?`,
+    answer: `${modelA.name} bills cached input at ${formatRate(modelA.cachedInputPer1M)}/1M (${cacheDiscountPct(modelA)}% off), while ${modelB.name} bills cached input at ${formatRate(modelB.cachedInputPer1M)}/1M (${cacheDiscountPct(modelB)}% off). ${formatPriceDiff(modelA.cachedInputPer1M, modelB.cachedInputPer1M, modelA.name, modelB.name)} on cached prefix reads.`,
+  },
+  {
+    question: `What is the monthly cost difference at 100K requests per day?`,
+    answer: `At 100K daily requests (3M/month, 2,000 input tokens at 75% cache hit rate, 500 output tokens), ${modelA.name} costs ${formatUsd(scenariosA[1].standardMonthly)}/month vs ${formatUsd(scenariosB[1].standardMonthly)}/month for ${modelB.name}.`,
+  },
+  {
+    question: `Do both models support Batch API discounts?`,
+    answer: `${modelA.name}: ${modelA.supportsBatch ? `${Math.round(modelA.batchDiscount * 100)}% Batch API discount` : 'No listed Batch API discount'}. ${modelB.name}: ${modelB.supportsBatch ? `${Math.round(modelB.batchDiscount * 100)}% Batch API discount` : 'No listed Batch API discount'}.`,
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: `${modelA.name} vs ${modelB.name} API Cost Comparison Calculator`,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    url: fullUrl,
+    description: `Side-by-side API pricing and interactive monthly cost comparison between ${modelA.name} (${modelA.provider}) and ${modelB.name} (${modelB.provider}).`,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: f.answer,
+      },
+    })),
+  },
+];
+---
+<BaseLayout
+  title={`${modelA.name} vs ${modelB.name} API Pricing & Cost Comparison | TokenScale`}
+  description={`Compare ${modelA.name} (${formatRate(modelA.inputPer1M)}/${formatRate(modelA.outputPer1M)}) vs ${modelB.name} (${formatRate(modelB.inputPer1M)}/${formatRate(modelB.outputPer1M)}) per 1M tokens. Interactive monthly workload calculator with prompt caching and Batch API discounts.`}
+  canonicalPath={canonicalPath}
+  jsonLd={jsonLd}
+>
+  <section class="page-head">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href={modelsDirHref}>Model Pricing Directory</a>
+        <span aria-hidden="true">/</span>
+        <span>{modelA.name} vs {modelB.name}</span>
+      </nav>
+      <h1>{modelA.name} vs {modelB.name}: API Pricing &amp; Cost Comparison</h1>
+      <p class="page-subtitle">
+        Side-by-side token economics comparing {modelA.name} ({modelA.provider}) against {modelB.name} ({modelB.provider}) across input, cached prefix reads, output, reasoning overhead, and Batch API discounts.
+      </p>
+    </div>
+  </section>
+
+  <section class="workbench-section">
+    <div class="container">
+      <div
+        class="workbench-grid"
+        id="compareCalcRoot"
+        data-a={JSON.stringify(modelA)}
+        data-b={JSON.stringify(modelB)}
+        data-url={fullUrl}
+      >
+        <div class="controls-pane">
+          <div class="control-row">
+            <strong style="font-size:var(--text-body);color:var(--ink-primary);">Workload parameters</strong>
+            <a href={fullSimHref} style="font-size:var(--text-sm);font-weight:600;">Full 17-model bench &rarr;</a>
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="cDailyReqNum">Daily requests</label>
+              <input class="num-input" id="cDailyReqNum" type="number" min="100" max="1000000" step="500" value={defaultInput.dailyRequests} />
+            </div>
+            <input class="range-input" id="cDailyReqRange" type="range" min="100" max="1000000" step="500" value={defaultInput.dailyRequests} aria-label="Daily requests slider" />
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="cSysTokNum">System prompt tokens</label>
+              <input class="num-input" id="cSysTokNum" type="number" min="0" max="150000" step="100" value={defaultInput.systemPromptTokens} />
+            </div>
+            <input class="range-input" id="cSysTokRange" type="range" min="0" max="32000" step="100" value={defaultInput.systemPromptTokens} aria-label="System prompt tokens slider" />
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="cDynTokNum">Dynamic input tokens</label>
+              <input class="num-input" id="cDynTokNum" type="number" min="50" max="150000" step="50" value={defaultInput.dynamicInputTokens} />
+            </div>
+            <input class="range-input" id="cDynTokRange" type="range" min="50" max="32000" step="50" value={defaultInput.dynamicInputTokens} aria-label="Dynamic input tokens slider" />
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="cOutTokNum">Visible output tokens</label>
+              <input class="num-input" id="cOutTokNum" type="number" min="50" max="32000" step="50" value={defaultInput.outputTokens} />
+            </div>
+            <input class="range-input" id="cOutTokRange" type="range" min="50" max="16000" step="50" value={defaultInput.outputTokens} aria-label="Visible output tokens slider" />
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="cCacheNum">Prompt cache hit rate (%)</label>
+              <input class="num-input" id="cCacheNum" type="number" min="0" max="95" step="5" value={Math.round(defaultInput.cacheHitRate * 100)} />
+            </div>
+            <input class="range-input" id="cCacheRange" type="range" min="0" max="95" step="5" value={Math.round(defaultInput.cacheHitRate * 100)} aria-label="Prompt cache hit rate slider" />
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="cReasonNum">Reasoning multiplier (x)</label>
+              <input class="num-input" id="cReasonNum" type="number" min="1" max="5" step="0.25" value={defaultInput.reasoningMultiplier} />
+            </div>
+            <input class="range-input" id="cReasonRange" type="range" min="1" max="5" step="0.25" value={defaultInput.reasoningMultiplier} aria-label="Reasoning multiplier slider" />
+          </div>
+
+          <div class="toggle-row">
+            <label class="control-label" for="cBatchToggle">Use Batch API discount</label>
+            <input class="toggle-checkbox" id="cBatchToggle" type="checkbox" />
+          </div>
+        </div>
+
+        <div class="results-pane">
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <p class="kpi-label">{modelA.name} monthly</p>
+              <p class="kpi-value" id="cKpiA">{formatUsd(initA.monthlyTotal)}</p>
+              <p class="kpi-sub" id="cKpiASub">{formatUsd(initA.costPer1kRequests)} / 1K reqs</p>
+            </div>
+            <div class="kpi-cell">
+              <p class="kpi-label">{modelB.name} monthly</p>
+              <p class="kpi-value" id="cKpiB">{formatUsd(initB.monthlyTotal)}</p>
+              <p class="kpi-sub" id="cKpiBSub">{formatUsd(initB.costPer1kRequests)} / 1K reqs</p>
+            </div>
+            <div class="kpi-cell">
+              <p class="kpi-label">Lower-cost winner</p>
+              <p class="kpi-value accent" id="cKpiDiff">
+                {diffPctInit === 0 ? 'Tie' : `${diffPctInit}% less`}
+              </p>
+              <p class="kpi-sub" id="cKpiWinner">
+                {diffPctInit === 0
+                  ? 'Identical monthly spend'
+                  : `${cheaperInit.name} saves ${formatUsd(diffUsdInit)}/mo`}
+              </p>
+            </div>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-stage" id="cBarStage"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Monthly line item</th>
+                  <th class="num">{modelA.name}</th>
+                  <th class="num">{modelB.name}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Uncached input</td>
+                  <td class="num" id="cRowInA">{formatUsd(initA.monthlyInputCost)}</td>
+                  <td class="num" id="cRowInB">{formatUsd(initB.monthlyInputCost)}</td>
+                </tr>
+                <tr>
+                  <td>Cached input</td>
+                  <td class="num" id="cRowCacheA">{formatUsd(initA.monthlyCachedCost)}</td>
+                  <td class="num" id="cRowCacheB">{formatUsd(initB.monthlyCachedCost)}</td>
+                </tr>
+                <tr>
+                  <td>Output tokens</td>
+                  <td class="num" id="cRowOutA">{formatUsd(initA.monthlyOutputCost)}</td>
+                  <td class="num" id="cRowOutB">{formatUsd(initB.monthlyOutputCost)}</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Total monthly bill</strong></td>
+                  <td class="num"><strong id="cRowTotA">{formatUsd(initA.monthlyTotal)}</strong></td>
+                  <td class="num"><strong id="cRowTotB">{formatUsd(initB.monthlyTotal)}</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="results-actions">
+            <span class="control-hint">Dataset v{pricing.metadata.version} (updated {pricing.metadata.lastUpdated})</span>
+            <div class="action-buttons">
+              <button type="button" class="btn-secondary" id="cCopyMdBtn">Copy Markdown</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <div class="container">
+      <h2>Published token rate comparison: {modelA.name} vs {modelB.name}</h2>
+      <div class="table-wrap" style="border-top:0;padding-top:0;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Rate dimension</th>
+              <th class="num">{modelA.name}</th>
+              <th class="num">{modelB.name}</th>
+              <th>Price advantage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Input (per 1M tokens)</td>
+              <td class="num">{formatRate(modelA.inputPer1M)}</td>
+              <td class="num">{formatRate(modelB.inputPer1M)}</td>
+              <td>{formatPriceDiff(modelA.inputPer1M, modelB.inputPer1M, modelA.name, modelB.name)}</td>
+            </tr>
+            <tr>
+              <td>Cached input (per 1M tokens)</td>
+              <td class="num">{formatRate(modelA.cachedInputPer1M)}</td>
+              <td class="num">{formatRate(modelB.cachedInputPer1M)}</td>
+              <td>{formatPriceDiff(modelA.cachedInputPer1M, modelB.cachedInputPer1M, modelA.name, modelB.name)}</td>
+            </tr>
+            <tr>
+              <td>Output (per 1M tokens)</td>
+              <td class="num">{formatRate(modelA.outputPer1M)}</td>
+              <td class="num">{formatRate(modelB.outputPer1M)}</td>
+              <td>{formatPriceDiff(modelA.outputPer1M, modelB.outputPer1M, modelA.name, modelB.name)}</td>
+            </tr>
+            <tr>
+              <td>Batch API discount</td>
+              <td class="num">{modelA.supportsBatch ? `${Math.round(modelA.batchDiscount * 100)}% off` : 'None'}</td>
+              <td class="num">{modelB.supportsBatch ? `${Math.round(modelB.batchDiscount * 100)}% off` : 'None'}</td>
+              <td>
+                {modelA.supportsBatch && modelB.supportsBatch
+                  ? modelA.batchDiscount === modelB.batchDiscount
+                    ? 'Equal batch discount'
+                    : modelA.batchDiscount > modelB.batchDiscount
+                      ? `${modelA.name} larger discount`
+                      : `${modelB.name} larger discount`
+                  : modelA.supportsBatch
+                    ? `${modelA.name} supports Batch API`
+                    : modelB.supportsBatch
+                      ? `${modelB.name} supports Batch API`
+                      : 'Neither lists Batch API'}
+              </td>
+            </tr>
+            <tr>
+              <td>Context window</td>
+              <td class="num">{formatContextWindow(modelA.contextWindow)}</td>
+              <td class="num">{formatContextWindow(modelB.contextWindow)}</td>
+              <td>{modelA.tier} vs {modelB.tier}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <div class="container">
+      <h2>Monthly workload scenarios (10K / 100K / 1M requests/day)</h2>
+      <p style="margin:0 0 14px;">
+        Standard API monthly bills assuming 1,500 system tokens (75% cached), 500 dynamic input tokens, and 500 visible output tokens per request.
+      </p>
+      <div class="table-wrap" style="border-top:0;padding-top:0;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Daily traffic</th>
+              <th class="num">{modelA.name}</th>
+              <th class="num">{modelB.name}</th>
+              <th class="num">Monthly difference</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scenarioRows.map((row) => (
+              <tr>
+                <td><strong>{row.label}</strong></td>
+                <td class="num">{row.monthlyA}</td>
+                <td class="num">{row.monthlyB}</td>
+                <td class="num">{row.diffLabel}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <div class="container">
+      <h2>Individual model calculators &amp; related comparisons</h2>
+      <div class="link-grid-2">
+        <a href={modelHref(modelA.id)} class="link-card">
+          <div>
+            <h3>{modelA.name} Pricing Calculator</h3>
+            <p>Full rate card, batch scenarios, and token cost breakdown for {modelA.name} ({modelA.provider}).</p>
+          </div>
+          <span class="matrix-link-text">Open {modelA.name} &rarr;</span>
+        </a>
+        <a href={modelHref(modelB.id)} class="link-card">
+          <div>
+            <h3>{modelB.name} Pricing Calculator</h3>
+            <p>Full rate card, batch scenarios, and token cost breakdown for {modelB.name} ({modelB.provider}).</p>
+          </div>
+          <span class="matrix-link-text">Open {modelB.name} &rarr;</span>
+        </a>
+        {otherPairs.map((op) => (
+          <a href={op.href} class="link-card">
+            <div>
+              <h3>{op.modelA.name} vs {op.modelB.name}</h3>
+              <p>{op.tierGroup} tier comparison ({op.modelA.provider} vs {op.modelB.provider}).</p>
+            </div>
+            <span class="matrix-link-text">Compare models &rarr;</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <div class="container">
+      <h2>Frequently asked questions</h2>
+      <div class="faq-grid">
+        {faqs.map((item) => (
+          <div class="faq-item">
+            <h3>{item.question}</h3>
+            <p>{item.answer}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { computeSingleLlmModelCost, type LlmApiInput, type LlmPricingModel } from '../../../lib/calculators/llm-api';
+  import { buildMarkdownTable, formatCompactNumber, formatCompactUsd, formatUsd } from '../../../lib/format';
+  import { CHART_COLORS, renderHorizontalBarChart } from '../../../lib/svg-charts';
+  import { copyTextWithFeedback } from '../../../lib/url-state';
+
+  const root = document.getElementById('compareCalcRoot');
+  if (root) {
+    const modelA: LlmPricingModel = JSON.parse(root.dataset.a || '{}');
+    const modelB: LlmPricingModel = JSON.parse(root.dataset.b || '{}');
+    const pageUrl = root.dataset.url || window.location.href;
+
+    const state: LlmApiInput = {
+      dailyRequests: Number((document.getElementById('cDailyReqNum') as HTMLInputElement).value),
+      systemPromptTokens: Number((document.getElementById('cSysTokNum') as HTMLInputElement).value),
+      dynamicInputTokens: Number((document.getElementById('cDynTokNum') as HTMLInputElement).value),
+      outputTokens: Number((document.getElementById('cOutTokNum') as HTMLInputElement).value),
+      cacheHitRate: Number((document.getElementById('cCacheNum') as HTMLInputElement).value) / 100,
+      reasoningMultiplier: Number((document.getElementById('cReasonNum') as HTMLInputElement).value),
+      useBatchApi: false,
+    };
+
+    const render = () => {
+      const a = computeSingleLlmModelCost(modelA, state);
+      const b = computeSingleLlmModelCost(modelB, state);
+      const maxVal = Math.max(a.monthlyTotal, b.monthlyTotal);
+      const diffUsd = Math.abs(a.monthlyTotal - b.monthlyTotal);
+      const diffPct = maxVal > 0 ? Math.round((diffUsd / maxVal) * 100) : 0;
+      const winner = a.monthlyTotal <= b.monthlyTotal ? modelA : modelB;
+
+      document.getElementById('cKpiA')!.textContent = formatUsd(a.monthlyTotal);
+      document.getElementById('cKpiASub')!.textContent = `${formatUsd(a.costPer1kRequests)} / 1K reqs`;
+      document.getElementById('cKpiB')!.textContent = formatUsd(b.monthlyTotal);
+      document.getElementById('cKpiBSub')!.textContent = `${formatUsd(b.costPer1kRequests)} / 1K reqs`;
+      document.getElementById('cKpiDiff')!.textContent = diffPct === 0 ? 'Tie' : `${diffPct}% less`;
+      document.getElementById('cKpiWinner')!.textContent =
+        diffPct === 0 ? 'Identical monthly spend' : `${winner.name} saves ${formatUsd(diffUsd)}/mo`;
+
+      document.getElementById('cRowInA')!.textContent = formatUsd(a.monthlyInputCost);
+      document.getElementById('cRowInB')!.textContent = formatUsd(b.monthlyInputCost);
+      document.getElementById('cRowCacheA')!.textContent = formatUsd(a.monthlyCachedCost);
+      document.getElementById('cRowCacheB')!.textContent = formatUsd(b.monthlyCachedCost);
+      document.getElementById('cRowOutA')!.textContent = formatUsd(a.monthlyOutputCost);
+      document.getElementById('cRowOutB')!.textContent = formatUsd(b.monthlyOutputCost);
+      document.getElementById('cRowTotA')!.textContent = formatUsd(a.monthlyTotal);
+      document.getElementById('cRowTotB')!.textContent = formatUsd(b.monthlyTotal);
+
+      document.getElementById('cBarStage')!.innerHTML = renderHorizontalBarChart(
+        [
+          {
+            label: modelA.name,
+            value: a.monthlyTotal,
+            displayValue: formatCompactUsd(a.monthlyTotal),
+            color: a.monthlyTotal <= b.monthlyTotal ? CHART_COLORS[1] : CHART_COLORS[0],
+            highlight: a.monthlyTotal <= b.monthlyTotal,
+          },
+          {
+            label: modelB.name,
+            value: b.monthlyTotal,
+            displayValue: formatCompactUsd(b.monthlyTotal),
+            color: b.monthlyTotal < a.monthlyTotal ? CHART_COLORS[1] : CHART_COLORS[0],
+            highlight: b.monthlyTotal < a.monthlyTotal,
+          },
+        ],
+        { title: `${modelA.name} vs ${modelB.name} Monthly Spend` }
+      );
+    };
+
+    const bind = (numId: string, rangeId: string, setter: (v: number) => void) => {
+      const numEl = document.getElementById(numId) as HTMLInputElement;
+      const rangeEl = document.getElementById(rangeId) as HTMLInputElement;
+      const onChange = (raw: string) => {
+        const n = Number(raw);
+        if (!Number.isFinite(n)) return;
+        setter(n);
+        numEl.value = raw;
+        rangeEl.value = raw;
+        render();
+      };
+      numEl.addEventListener('input', () => onChange(numEl.value));
+      rangeEl.addEventListener('input', () => onChange(rangeEl.value));
+    };
+
+    bind('cDailyReqNum', 'cDailyReqRange', (v) => (state.dailyRequests = v));
+    bind('cSysTokNum', 'cSysTokRange', (v) => (state.systemPromptTokens = v));
+    bind('cDynTokNum', 'cDynTokRange', (v) => (state.dynamicInputTokens = v));
+    bind('cOutTokNum', 'cOutTokRange', (v) => (state.outputTokens = v));
+    bind('cCacheNum', 'cCacheRange', (v) => (state.cacheHitRate = v / 100));
+    bind('cReasonNum', 'cReasonRange', (v) => (state.reasoningMultiplier = v));
+
+    const batchEl = document.getElementById('cBatchToggle') as HTMLInputElement;
+    batchEl.addEventListener('change', () => {
+      state.useBatchApi = batchEl.checked;
+      render();
+    });
+
+    document.getElementById('cCopyMdBtn')?.addEventListener('click', (e) => {
+      const a = computeSingleLlmModelCost(modelA, state);
+      const b = computeSingleLlmModelCost(modelB, state);
+      const md = buildMarkdownTable(
+        `${modelA.name} vs ${modelB.name} (${formatCompactNumber(state.dailyRequests)} req/day, ${Math.round(state.cacheHitRate * 100)}% cache${state.useBatchApi ? ', Batch API' : ''})`,
+        ['Metric', modelA.name, modelB.name],
+        [
+          ['Uncached input', formatUsd(a.monthlyInputCost), formatUsd(b.monthlyInputCost)],
+          ['Cached input', formatUsd(a.monthlyCachedCost), formatUsd(b.monthlyCachedCost)],
+          ['Output tokens', formatUsd(a.monthlyOutputCost), formatUsd(b.monthlyOutputCost)],
+          ['**Total monthly**', `**${formatUsd(a.monthlyTotal)}**`, `**${formatUsd(b.monthlyTotal)}**`],
+          ['Cost / 1K reqs', formatUsd(a.costPer1kRequests), formatUsd(b.costPer1kRequests)],
+        ],
+        pageUrl,
+        [1, 2]
+      );
+      copyTextWithFeedback(e.currentTarget as HTMLButtonElement, md, 'Markdown copied');
+    });
+
+    render();
+  }
+</script>

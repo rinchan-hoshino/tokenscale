@@ -76,7 +76,7 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Number.isFinite(v) ? v : min));
 }
 
-interface LongContextTier {
+export interface LongContextTier {
   thresholdTokens: number;
   inclusive: boolean;
   inputPer1M: number;
@@ -84,7 +84,7 @@ interface LongContextTier {
   outputPer1M: number;
 }
 
-interface LlmPricingModel {
+export interface LlmPricingModel {
   id: string;
   name: string;
   provider: string;
@@ -100,14 +100,72 @@ interface LlmPricingModel {
   tierNote?: string;
 }
 
+export function computeSingleLlmModelCost(
+  m: LlmPricingModel,
+  raw: LlmApiInput,
+  hitRateOverride?: number
+): LlmModelCost {
+  const dailyRequests = clamp(raw.dailyRequests, 1, 10_000_000);
+  const systemPromptTokens = clamp(raw.systemPromptTokens, 0, 200_000);
+  const dynamicInputTokens = clamp(raw.dynamicInputTokens, 0, 200_000);
+  const outputTokens = clamp(raw.outputTokens, 1, 100_000);
+  const hitRate = clamp(hitRateOverride ?? raw.cacheHitRate, 0, 0.95);
+  const reasoningMultiplier = clamp(raw.reasoningMultiplier, 1, 10);
+  const useBatchApi = Boolean(raw.useBatchApi);
+
+  const monthlyRequests = dailyRequests * 30;
+  const totalInputPerReq = systemPromptTokens + dynamicInputTokens;
+  const monthlyInputTokensM = (monthlyRequests * totalInputPerReq) / 1_000_000;
+
+  const discountMultiplier = useBatchApi && m.supportsBatch ? 1 - m.batchDiscount : 1.0;
+  const useLongContext = Boolean(
+    m.longContextTier &&
+      (m.longContextTier.inclusive
+        ? totalInputPerReq >= m.longContextTier.thresholdTokens
+        : totalInputPerReq > m.longContextTier.thresholdTokens)
+  );
+  const inputPer1M = useLongContext ? m.longContextTier!.inputPer1M : m.inputPer1M;
+  const cachedInputPer1M = useLongContext ? m.longContextTier!.cachedInputPer1M : m.cachedInputPer1M;
+  const outputPer1M = useLongContext ? m.longContextTier!.outputPer1M : m.outputPer1M;
+
+  const cachedSystemTokensM = (monthlyRequests * systemPromptTokens * hitRate) / 1_000_000;
+  const uncachedInputTokensM =
+    (monthlyRequests * (systemPromptTokens * (1 - hitRate) + dynamicInputTokens)) / 1_000_000;
+  const effectiveOutputTokensM =
+    (monthlyRequests * outputTokens * (m.isReasoning ? reasoningMultiplier : 1.0)) / 1_000_000;
+
+  const monthlyInputCost = uncachedInputTokensM * inputPer1M * discountMultiplier;
+  const monthlyCachedCost = cachedSystemTokensM * cachedInputPer1M * discountMultiplier;
+  const monthlyOutputCost = effectiveOutputTokensM * outputPer1M * discountMultiplier;
+  const monthlyTotal = monthlyInputCost + monthlyCachedCost + monthlyOutputCost;
+
+  const monthlyWithoutCache =
+    (monthlyInputTokensM * inputPer1M + effectiveOutputTokensM * outputPer1M) * discountMultiplier;
+  const cacheSavingsUsd = Math.max(0, monthlyWithoutCache - monthlyTotal);
+  const costPer1kRequests = (monthlyTotal / monthlyRequests) * 1000;
+
+  return {
+    id: m.id,
+    name: m.name,
+    provider: m.provider,
+    tier: m.tier,
+    isReasoning: m.isReasoning,
+    monthlyInputCost,
+    monthlyCachedCost,
+    monthlyOutputCost,
+    monthlyTotal,
+    monthlyWithoutCache,
+    cacheSavingsUsd,
+    costPer1kRequests,
+  };
+}
+
 export function calculateLlmApiCost(raw: LlmApiInput): LlmApiResult {
   const dailyRequests = clamp(raw.dailyRequests, 1, 10_000_000);
   const systemPromptTokens = clamp(raw.systemPromptTokens, 0, 200_000);
   const dynamicInputTokens = clamp(raw.dynamicInputTokens, 0, 200_000);
   const outputTokens = clamp(raw.outputTokens, 1, 100_000);
   const cacheHitRate = clamp(raw.cacheHitRate, 0, 0.95);
-  const reasoningMultiplier = clamp(raw.reasoningMultiplier, 1, 10);
-  const useBatchApi = Boolean(raw.useBatchApi);
 
   const monthlyRequests = dailyRequests * 30;
   const totalInputPerReq = systemPromptTokens + dynamicInputTokens;
@@ -116,52 +174,8 @@ export function calculateLlmApiCost(raw: LlmApiInput): LlmApiResult {
 
   const catalog = pricing.llmApiModels as LlmPricingModel[];
 
-  const computeForModel = (m: LlmPricingModel, hitRate: number): LlmModelCost => {
-    const discountMultiplier = useBatchApi && m.supportsBatch ? 1 - m.batchDiscount : 1.0;
-    const useLongContext = Boolean(
-      m.longContextTier &&
-        (m.longContextTier.inclusive
-          ? totalInputPerReq >= m.longContextTier.thresholdTokens
-          : totalInputPerReq > m.longContextTier.thresholdTokens)
-    );
-    const inputPer1M = useLongContext ? m.longContextTier!.inputPer1M : m.inputPer1M;
-    const cachedInputPer1M = useLongContext ? m.longContextTier!.cachedInputPer1M : m.cachedInputPer1M;
-    const outputPer1M = useLongContext ? m.longContextTier!.outputPer1M : m.outputPer1M;
-
-    const cachedSystemTokensM = (monthlyRequests * systemPromptTokens * hitRate) / 1_000_000;
-    const uncachedInputTokensM =
-      (monthlyRequests * (systemPromptTokens * (1 - hitRate) + dynamicInputTokens)) / 1_000_000;
-    const effectiveOutputTokensM =
-      (monthlyRequests * outputTokens * (m.isReasoning ? reasoningMultiplier : 1.0)) / 1_000_000;
-
-    const monthlyInputCost = uncachedInputTokensM * inputPer1M * discountMultiplier;
-    const monthlyCachedCost = cachedSystemTokensM * cachedInputPer1M * discountMultiplier;
-    const monthlyOutputCost = effectiveOutputTokensM * outputPer1M * discountMultiplier;
-    const monthlyTotal = monthlyInputCost + monthlyCachedCost + monthlyOutputCost;
-
-    const monthlyWithoutCache =
-      (monthlyInputTokensM * inputPer1M + effectiveOutputTokensM * outputPer1M) * discountMultiplier;
-    const cacheSavingsUsd = Math.max(0, monthlyWithoutCache - monthlyTotal);
-    const costPer1kRequests = (monthlyTotal / monthlyRequests) * 1000;
-
-    return {
-      id: m.id,
-      name: m.name,
-      provider: m.provider,
-      tier: m.tier,
-      isReasoning: m.isReasoning,
-      monthlyInputCost,
-      monthlyCachedCost,
-      monthlyOutputCost,
-      monthlyTotal,
-      monthlyWithoutCache,
-      cacheSavingsUsd,
-      costPer1kRequests,
-    };
-  };
-
   const models = catalog
-    .map((m) => computeForModel(m, cacheHitRate))
+    .map((m) => computeSingleLlmModelCost(m, raw, cacheHitRate))
     .sort((a, b) => a.monthlyTotal - b.monthlyTotal);
 
   const cheapestModel = models[0];
@@ -175,7 +189,7 @@ export function calculateLlmApiCost(raw: LlmApiInput): LlmApiResult {
     .map((m) => ({
       id: m.id,
       name: m.name,
-      costs: cacheRates.map((r) => computeForModel(m, r).monthlyTotal),
+      costs: cacheRates.map((r) => computeSingleLlmModelCost(m, raw, r).monthlyTotal),
     }));
 
   return {

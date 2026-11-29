@@ -630,6 +630,94 @@ summary:focus-visible {
   color: var(--accent);
 }
 
+/* Breadcrumb & Programmatic Directory Links */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--text-sm);
+  color: var(--ink-secondary);
+  margin: 0 0 8px;
+}
+
+.breadcrumb a {
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.breadcrumb a:hover {
+  color: var(--accent);
+}
+
+.link-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background-color: var(--border-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.link-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 20px;
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.link-card:hover {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+.link-card h3 {
+  font-size: var(--text-body);
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--ink-primary);
+}
+
+.link-card p {
+  font-size: var(--text-sm);
+  color: var(--ink-secondary);
+  margin: 0;
+}
+
+.model-links-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 20px;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.model-link-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-body);
+}
+
+.model-link-row a {
+  font-weight: 600;
+}
+
+.model-link-rate {
+  font-size: var(--text-sm);
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* Footer */
 .site-footer {
   margin-top: 24px;
@@ -690,12 +778,20 @@ summary:focus-visible {
   }
 
   .formula-grid,
-  .faq-grid {
+  .faq-grid,
+  .link-grid-2 {
     grid-template-columns: 1fr;
+  }
+
+  .model-links-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
+  .model-links-grid {
+    grid-template-columns: 1fr;
+  }
   .container {
     padding: 0 16px;
   }

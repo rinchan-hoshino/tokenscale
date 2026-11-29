@@ -1,0 +1,497 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import pricing from '../../../data/pricing-2026.json';
+import { SITE_ORIGIN, withBase } from '../../../data/simulators';
+import {
+  ALL_LLM_MODELS,
+  cacheDiscountPct,
+  formatContextWindow,
+  formatRate,
+  getAlternativeModels,
+  getModelScenarios,
+  getRelatedComparisons,
+  modelHref,
+  toModelSlug,
+} from '../../../data/models-seo';
+import { computeSingleLlmModelCost, LLM_API_PRESETS, type LlmPricingModel } from '../../../lib/calculators/llm-api';
+import { formatCompactNumber, formatUsd } from '../../../lib/format';
+
+export function getStaticPaths() {
+  return ALL_LLM_MODELS.map((model) => ({
+    params: { slug: toModelSlug(model.id) },
+    props: { model },
+  }));
+}
+
+interface Props {
+  model: LlmPricingModel;
+}
+
+const { model } = Astro.props;
+const slug = toModelSlug(model.id);
+const canonicalPath = `/models/${slug}/`;
+const fullUrl = `${SITE_ORIGIN}${withBase(canonicalPath)}`;
+const modelsDirHref = withBase('/models/');
+const fullSimHref = withBase('/llm-api-cost-calculator/');
+
+const defaultInput = {
+  ...LLM_API_PRESETS.scaleup,
+  reasoningMultiplier: model.isReasoning ? 1.5 : 1.0,
+};
+const initialCost = computeSingleLlmModelCost(model, defaultInput);
+const scenarios = getModelScenarios(model);
+const alternatives = getAlternativeModels(model, 4);
+const comparisons = getRelatedComparisons(model.id);
+const cachePct = cacheDiscountPct(model);
+const batchPct = Math.round(model.batchDiscount * 100);
+
+const faqs = [
+  {
+    question: `How much does ${model.name} API cost per 1M tokens?`,
+    answer: `${model.name} (${model.provider}) is billed at ${formatRate(model.inputPer1M)} per 1M standard input tokens, ${formatRate(model.cachedInputPer1M)} per 1M cached input tokens (${cachePct}% cache discount), and ${formatRate(model.outputPer1M)} per 1M output tokens in TokenScale dataset v${pricing.metadata.version}.`,
+  },
+  {
+    question: `Does ${model.name} support prompt caching and Batch API discounts?`,
+    answer: model.supportsBatch
+      ? `Yes. ${model.name} discounts repeated cached prompt prefixes by ${cachePct}% (${formatRate(model.cachedInputPer1M)}/1M) and offers a ${batchPct}% Batch API discount for asynchronous 24-hour workloads.`
+      : `${model.name} supports prompt caching with a ${cachePct}% discount on cached input reads (${formatRate(model.cachedInputPer1M)}/1M). Asynchronous Batch API discounting is not currently listed for this model.`,
+  },
+  {
+    question: `What is the monthly cost of ${model.name} at 100K requests per day?`,
+    answer: `For 100,000 daily requests (3M/month) averaging 2,000 input tokens (75% cached system prefix) and 500 output tokens, ${model.name} costs approximately ${formatUsd(scenarios[1].standardMonthly)}/month on standard pricing${scenarios[1].batchMonthly !== null ? ` or ${formatUsd(scenarios[1].batchMonthly)}/month using the Batch API` : ''}.`,
+  },
+  {
+    question: `How does ${model.name} handle context window and reasoning tokens?`,
+    answer: `${model.name} is a ${model.tier.toLowerCase()}-tier ${model.isReasoning ? 'reasoning' : 'standard'} model with ${formatContextWindow(model.contextWindow)} context.${model.tierNote ? ` Note: ${model.tierNote}.` : ' Hidden reasoning tokens (when enabled) are billed at the output token rate.'}`,
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: `${model.name} API Pricing & Token Cost Calculator`,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    url: fullUrl,
+    description: `Interactive ${model.name} (${model.provider}) API token cost calculator with prompt caching, batch discounts, and monthly spend estimates.`,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: f.answer,
+      },
+    })),
+  },
+];
+---
+<BaseLayout
+  title={`${model.name} API Pricing & Token Cost Calculator | TokenScale`}
+  description={`Calculate ${model.name} (${model.provider}) monthly API cost: ${formatRate(model.inputPer1M)}/1M input, ${formatRate(model.cachedInputPer1M)}/1M cached, ${formatRate(model.outputPer1M)}/1M output. Interactive token calculator and 10K–1M req/day estimates.`}
+  canonicalPath={canonicalPath}
+  jsonLd={jsonLd}
+>
+  <section class="page-head">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href={modelsDirHref}>Model Pricing Directory</a>
+        <span aria-hidden="true">/</span>
+        <span>{model.name}</span>
+      </nav>
+      <h1>{model.name} API Pricing &amp; Token Cost Calculator</h1>
+      <p class="page-subtitle">
+        {model.provider} &middot; {model.tier} tier &middot; {formatRate(model.inputPer1M)} / 1M input &middot; {formatRate(model.cachedInputPer1M)} / 1M cached ({cachePct}% off) &middot; {formatRate(model.outputPer1M)} / 1M output.
+      </p>
+    </div>
+  </section>
+
+  <section class="workbench-section">
+    <div class="container">
+      <div
+        class="workbench-grid"
+        id="modelCalcRoot"
+        data-model={JSON.stringify(model)}
+        data-url={fullUrl}
+      >
+        <div class="controls-pane">
+          <div class="control-row">
+            <strong style="font-size:var(--text-body);color:var(--ink-primary);">{model.name} workload</strong>
+            <a href={fullSimHref} style="font-size:var(--text-sm);font-weight:600;">Compare all {ALL_LLM_MODELS.length} &rarr;</a>
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="mDailyReqNum">Daily requests</label>
+              <input class="num-input" id="mDailyReqNum" type="number" min="100" max="1000000" step="500" value={defaultInput.dailyRequests} />
+            </div>
+            <input class="range-input" id="mDailyReqRange" type="range" min="100" max="1000000" step="500" value={defaultInput.dailyRequests} aria-label="Daily requests slider" />
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="mSysTokNum">System prompt tokens</label>
+              <input class="num-input" id="mSysTokNum" type="number" min="0" max="150000" step="100" value={defaultInput.systemPromptTokens} />
+            </div>
+            <input class="range-input" id="mSysTokRange" type="range" min="0" max="32000" step="100" value={defaultInput.systemPromptTokens} aria-label="System prompt tokens slider" />
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="mDynTokNum">Dynamic input tokens</label>
+              <input class="num-input" id="mDynTokNum" type="number" min="50" max="150000" step="50" value={defaultInput.dynamicInputTokens} />
+            </div>
+            <input class="range-input" id="mDynTokRange" type="range" min="50" max="32000" step="50" value={defaultInput.dynamicInputTokens} aria-label="Dynamic input tokens slider" />
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="mOutTokNum">Visible output tokens</label>
+              <input class="num-input" id="mOutTokNum" type="number" min="50" max="32000" step="50" value={defaultInput.outputTokens} />
+            </div>
+            <input class="range-input" id="mOutTokRange" type="range" min="50" max="16000" step="50" value={defaultInput.outputTokens} aria-label="Visible output tokens slider" />
+          </div>
+
+          <div class="control-field">
+            <div class="control-row">
+              <label class="control-label" for="mCacheNum">Prompt cache hit rate (%)</label>
+              <input class="num-input" id="mCacheNum" type="number" min="0" max="95" step="5" value={Math.round(defaultInput.cacheHitRate * 100)} />
+            </div>
+            <input class="range-input" id="mCacheRange" type="range" min="0" max="95" step="5" value={Math.round(defaultInput.cacheHitRate * 100)} aria-label="Prompt cache hit rate slider" />
+          </div>
+
+          {model.isReasoning && (
+            <div class="control-field">
+              <div class="control-row">
+                <label class="control-label" for="mReasonNum">Reasoning multiplier (x)</label>
+                <input class="num-input" id="mReasonNum" type="number" min="1" max="5" step="0.25" value={defaultInput.reasoningMultiplier} />
+              </div>
+              <input class="range-input" id="mReasonRange" type="range" min="1" max="5" step="0.25" value={defaultInput.reasoningMultiplier} aria-label="Reasoning multiplier slider" />
+            </div>
+          )}
+
+          {model.supportsBatch && (
+            <div class="toggle-row">
+              <label class="control-label" for="mBatchToggle">Batch API ({batchPct}% async discount)</label>
+              <input class="toggle-checkbox" id="mBatchToggle" type="checkbox" />
+            </div>
+          )}
+        </div>
+
+        <div class="results-pane">
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <p class="kpi-label">Estimated monthly spend</p>
+              <p class="kpi-value accent" id="mKpiMonthly">{formatUsd(initialCost.monthlyTotal)}</p>
+              <p class="kpi-sub" id="mKpiReqSub">{formatCompactNumber(defaultInput.dailyRequests * 30)} requests / month</p>
+            </div>
+            <div class="kpi-cell">
+              <p class="kpi-label">Cost per 1,000 requests</p>
+              <p class="kpi-value" id="mKpiPer1k">{formatUsd(initialCost.costPer1kRequests)}</p>
+              <p class="kpi-sub">Blended input + output</p>
+            </div>
+            <div class="kpi-cell">
+              <p class="kpi-label">Prompt cache savings</p>
+              <p class="kpi-value" id="mKpiCacheSave">{formatUsd(initialCost.cacheSavingsUsd)}</p>
+              <p class="kpi-sub" id="mKpiNoCache">Without cache: {formatUsd(initialCost.monthlyWithoutCache)}/mo</p>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="border-top:0;padding-top:0;">
+            <p class="block-heading">Monthly cost component breakdown</p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Cost component</th>
+                  <th class="num">Effective rate</th>
+                  <th class="num">Monthly spend</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Uncached input tokens</td>
+                  <td class="num">{formatRate(model.inputPer1M)} / 1M</td>
+                  <td class="num" id="mRowInput">{formatUsd(initialCost.monthlyInputCost)}</td>
+                </tr>
+                <tr>
+                  <td>Cached input tokens</td>
+                  <td class="num">{formatRate(model.cachedInputPer1M)} / 1M</td>
+                  <td class="num" id="mRowCached">{formatUsd(initialCost.monthlyCachedCost)}</td>
+                </tr>
+                <tr>
+                  <td>Output tokens{model.isReasoning ? ' (incl. reasoning)' : ''}</td>
+                  <td class="num">{formatRate(model.outputPer1M)} / 1M</td>
+                  <td class="num" id="mRowOutput">{formatUsd(initialCost.monthlyOutputCost)}</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Total monthly bill</strong></td>
+                  <td class="num">—</td>
+                  <td class="num"><strong id="mRowTotal">{formatUsd(initialCost.monthlyTotal)}</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="results-actions">
+            <span class="control-hint">Dataset v{pricing.metadata.version} (updated {pricing.metadata.lastUpdated})</span>
+            <div class="action-buttons">
+              <button type="button" class="btn-secondary" id="mCopyMdBtn">Copy Markdown</button>
+              <a href={fullSimHref} class="btn-primary">Open full 17-model simulator</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <div class="container">
+      <h2>Official {model.name} API pricing specifications</h2>
+      <div class="table-wrap" style="border-top:0;padding-top:0;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Pricing dimension</th>
+              <th>Published specification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Provider &amp; model tier</td>
+              <td>{model.provider} &middot; {model.tier}</td>
+            </tr>
+            <tr>
+              <td>Standard input rate</td>
+              <td>{formatRate(model.inputPer1M)} per 1M tokens</td>
+            </tr>
+            <tr>
+              <td>Cached input rate</td>
+              <td>{formatRate(model.cachedInputPer1M)} per 1M tokens ({cachePct}% discount vs standard input)</td>
+            </tr>
+            <tr>
+              <td>Output token rate</td>
+              <td>{formatRate(model.outputPer1M)} per 1M tokens</td>
+            </tr>
+            <tr>
+              <td>Context window</td>
+              <td>{formatContextWindow(model.contextWindow)}</td>
+            </tr>
+            <tr>
+              <td>Batch API discount</td>
+              <td>{model.supportsBatch ? `${batchPct}% off (24h asynchronous SLA)` : 'Not listed'}</td>
+            </tr>
+            <tr>
+              <td>Reasoning / extended thinking</td>
+              <td>{model.isReasoning ? 'Supported (thinking tokens billed at output rate)' : 'Standard completion model'}</td>
+            </tr>
+            {model.longContextTier && (
+              <tr>
+                <td>Long-context pricing tier</td>
+                <td>
+                  Applies {model.longContextTier.inclusive ? '>=' : '>'}{' '}
+                  {Math.round(model.longContextTier.thresholdTokens / 1000)}K input tokens:{' '}
+                  {formatRate(model.longContextTier.inputPer1M)} input /{' '}
+                  {formatRate(model.longContextTier.cachedInputPer1M)} cached /{' '}
+                  {formatRate(model.longContextTier.outputPer1M)} output per 1M
+                </td>
+              </tr>
+            )}
+            {model.tierNote && (
+              <tr>
+                <td>Pricing note</td>
+                <td>{model.tierNote}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <div class="container">
+      <h2>Monthly cost scenarios for {model.name}</h2>
+      <p style="margin:0 0 14px;">
+        Pre-computed monthly spend assuming 1,500 system prompt tokens (75% cache hit rate), 500 dynamic input tokens, and 500 visible output tokens per request{model.isReasoning ? ' (with 1.5x reasoning token overhead)' : ''}.
+      </p>
+      <div class="table-wrap" style="border-top:0;padding-top:0;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Daily traffic</th>
+              <th>Monthly volume</th>
+              <th class="num">Cost / 1K reqs</th>
+              <th class="num">Standard monthly</th>
+              <th class="num">Batch API monthly</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scenarios.map((s) => (
+              <tr>
+                <td><strong>{s.label}</strong></td>
+                <td>{s.monthlyRequestsLabel}</td>
+                <td class="num">{formatUsd(s.costPer1k)}</td>
+                <td class="num"><strong>{formatUsd(s.standardMonthly)}</strong></td>
+                <td class="num">{s.batchMonthly !== null ? formatUsd(s.batchMonthly) : 'N/A'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  {comparisons.length > 0 && (
+    <section class="doc-section">
+      <div class="container">
+        <h2>Head-to-head comparisons featuring {model.name}</h2>
+        <div class="link-grid-2">
+          {comparisons.map((pair) => {
+            const peer = pair.modelA.id === model.id ? pair.modelB : pair.modelA;
+            return (
+              <a href={pair.href} class="link-card">
+                <div>
+                  <h3>{pair.modelA.name} vs {pair.modelB.name}</h3>
+                  <p>
+                    Compare {model.name} against {peer.name} ({peer.provider}) on input, cached, output, and monthly bills.
+                  </p>
+                </div>
+                <span class="matrix-link-text">Compare costs &rarr;</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="doc-section">
+    <div class="container">
+      <h2>Alternative LLM models to compare</h2>
+      <div class="link-grid-2">
+        {alternatives.map((alt) => (
+          <a href={modelHref(alt.id)} class="link-card">
+            <div>
+              <h3>{alt.name} ({alt.provider})</h3>
+              <p>
+                {alt.tier} tier &middot; {formatRate(alt.inputPer1M)}/1M input &middot; {formatRate(alt.outputPer1M)}/1M output
+              </p>
+            </div>
+            <span class="matrix-link-text">View pricing calculator &rarr;</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <div class="container">
+      <h2>Frequently asked questions about {model.name} pricing</h2>
+      <div class="faq-grid">
+        {faqs.map((item) => (
+          <div class="faq-item">
+            <h3>{item.question}</h3>
+            <p>{item.answer}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { computeSingleLlmModelCost, type LlmApiInput, type LlmPricingModel } from '../../../lib/calculators/llm-api';
+  import { buildMarkdownTable, formatCompactNumber, formatUsd } from '../../../lib/format';
+  import { copyTextWithFeedback } from '../../../lib/url-state';
+
+  const root = document.getElementById('modelCalcRoot');
+  if (root) {
+    const model: LlmPricingModel = JSON.parse(root.dataset.model || '{}');
+    const pageUrl = root.dataset.url || window.location.href;
+
+    const state: LlmApiInput = {
+      dailyRequests: Number((document.getElementById('mDailyReqNum') as HTMLInputElement).value),
+      systemPromptTokens: Number((document.getElementById('mSysTokNum') as HTMLInputElement).value),
+      dynamicInputTokens: Number((document.getElementById('mDynTokNum') as HTMLInputElement).value),
+      outputTokens: Number((document.getElementById('mOutTokNum') as HTMLInputElement).value),
+      cacheHitRate: Number((document.getElementById('mCacheNum') as HTMLInputElement).value) / 100,
+      reasoningMultiplier: model.isReasoning
+        ? Number((document.getElementById('mReasonNum') as HTMLInputElement)?.value || 1.5)
+        : 1.0,
+      useBatchApi: false,
+    };
+
+    const render = () => {
+      const res = computeSingleLlmModelCost(model, state);
+      document.getElementById('mKpiMonthly')!.textContent = formatUsd(res.monthlyTotal);
+      document.getElementById('mKpiReqSub')!.textContent = `${formatCompactNumber(state.dailyRequests * 30)} requests / month`;
+      document.getElementById('mKpiPer1k')!.textContent = formatUsd(res.costPer1kRequests);
+      document.getElementById('mKpiCacheSave')!.textContent = formatUsd(res.cacheSavingsUsd);
+      document.getElementById('mKpiNoCache')!.textContent = `Without cache: ${formatUsd(res.monthlyWithoutCache)}/mo`;
+      document.getElementById('mRowInput')!.textContent = formatUsd(res.monthlyInputCost);
+      document.getElementById('mRowCached')!.textContent = formatUsd(res.monthlyCachedCost);
+      document.getElementById('mRowOutput')!.textContent = formatUsd(res.monthlyOutputCost);
+      document.getElementById('mRowTotal')!.textContent = formatUsd(res.monthlyTotal);
+    };
+
+    const bind = (numId: string, rangeId: string, setter: (v: number) => void) => {
+      const numEl = document.getElementById(numId) as HTMLInputElement | null;
+      const rangeEl = document.getElementById(rangeId) as HTMLInputElement | null;
+      if (!numEl || !rangeEl) return;
+      const onChange = (raw: string) => {
+        const n = Number(raw);
+        if (!Number.isFinite(n)) return;
+        setter(n);
+        numEl.value = raw;
+        rangeEl.value = raw;
+        render();
+      };
+      numEl.addEventListener('input', () => onChange(numEl.value));
+      rangeEl.addEventListener('input', () => onChange(rangeEl.value));
+    };
+
+    bind('mDailyReqNum', 'mDailyReqRange', (v) => (state.dailyRequests = v));
+    bind('mSysTokNum', 'mSysTokRange', (v) => (state.systemPromptTokens = v));
+    bind('mDynTokNum', 'mDynTokRange', (v) => (state.dynamicInputTokens = v));
+    bind('mOutTokNum', 'mOutTokRange', (v) => (state.outputTokens = v));
+    bind('mCacheNum', 'mCacheRange', (v) => (state.cacheHitRate = v / 100));
+    if (model.isReasoning) {
+      bind('mReasonNum', 'mReasonRange', (v) => (state.reasoningMultiplier = v));
+    }
+
+    const batchEl = document.getElementById('mBatchToggle') as HTMLInputElement | null;
+    if (batchEl) {
+      batchEl.addEventListener('change', () => {
+        state.useBatchApi = batchEl.checked;
+        render();
+      });
+    }
+
+    document.getElementById('mCopyMdBtn')?.addEventListener('click', (e) => {
+      const res = computeSingleLlmModelCost(model, state);
+      const md = buildMarkdownTable(
+        `${model.name} Monthly Cost (${formatCompactNumber(state.dailyRequests)} req/day, ${Math.round(state.cacheHitRate * 100)}% cache${state.useBatchApi ? ', Batch API' : ''})`,
+        ['Component', 'Monthly Cost'],
+        [
+          ['Uncached input', formatUsd(res.monthlyInputCost)],
+          ['Cached input', formatUsd(res.monthlyCachedCost)],
+          ['Output tokens', formatUsd(res.monthlyOutputCost)],
+          ['**Total monthly**', `**${formatUsd(res.monthlyTotal)}**`],
+          ['Cost per 1K requests', formatUsd(res.costPer1kRequests)],
+        ],
+        pageUrl,
+        [1]
+      );
+      copyTextWithFeedback(e.currentTarget as HTMLButtonElement, md, 'Markdown copied');
+    });
+  }
+</script>

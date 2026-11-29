@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import pricing from '../../data/pricing-2026.json';
+import { SITE_ORIGIN, withBase } from '../../data/simulators';
+import {
+  ALL_LLM_MODELS,
+  cacheDiscountPct,
+  formatContextWindow,
+  formatRate,
+  getComparisonPairs,
+  modelHref,
+} from '../../data/models-seo';
+
+const pairs = getComparisonPairs();
+const canonicalPath = '/models/';
+const fullSimHref = withBase('/llm-api-cost-calculator/');
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'LLM API Model Pricing Directory & Comparisons | TokenScale',
+    url: `${SITE_ORIGIN}${withBase(canonicalPath)}`,
+    description: `Complete API pricing directory covering ${ALL_LLM_MODELS.length} flagship LLMs across OpenAI, Anthropic, Google Gemini, DeepSeek, xAI, and Alibaba Qwen plus ${pairs.length} head-to-head cost comparisons.`,
+  },
+];
+---
+<BaseLayout
+  title="LLM API Model Pricing Directory & Comparisons | TokenScale"
+  description={`Compare published token rates across ${ALL_LLM_MODELS.length} LLM APIs (OpenAI, Anthropic, Google Gemini, DeepSeek, xAI, Qwen) and explore ${pairs.length} head-to-head monthly cost comparisons.`}
+  canonicalPath={canonicalPath}
+  jsonLd={jsonLd}
+>
+  <section class="page-head">
+    <div class="container">
+      <h1>LLM API Model Pricing Directory &amp; Comparisons</h1>
+      <p class="page-subtitle">
+        Published US list rates for {ALL_LLM_MODELS.length} API models (dataset v{pricing.metadata.version}, updated {pricing.metadata.lastUpdated}). Click any model for a dedicated token calculator, or jump into a head-to-head comparison below.
+      </p>
+    </div>
+  </section>
+
+  <section class="doc-section" style="border-top:0;padding-top:20px;">
+    <div class="container">
+      <div class="control-row" style="margin-bottom:12px;">
+        <h2 style="margin:0;">All {ALL_LLM_MODELS.length} LLM API model calculators</h2>
+        <a href={fullSimHref} class="btn-primary">Open 17-model simulator</a>
+      </div>
+      <div class="table-wrap" style="border-top:0;padding-top:0;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Provider</th>
+              <th>Tier</th>
+              <th class="num">Input / 1M</th>
+              <th class="num">Cached / 1M</th>
+              <th class="num">Output / 1M</th>
+              <th class="num">Batch</th>
+              <th>Context</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ALL_LLM_MODELS.map((m) => (
+              <tr>
+                <td>
+                  <a href={modelHref(m.id)} style="font-weight:600;">{m.name}</a>
+                </td>
+                <td>{m.provider}</td>
+                <td>{m.tier}</td>
+                <td class="num">{formatRate(m.inputPer1M)}</td>
+                <td class="num">{formatRate(m.cachedInputPer1M)} ({cacheDiscountPct(m)}% off)</td>
+                <td class="num">{formatRate(m.outputPer1M)}</td>
+                <td class="num">{m.supportsBatch ? `${Math.round(m.batchDiscount * 100)}% off` : '—'}</td>
+                <td>{formatContextWindow(m.contextWindow)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <div class="container">
+      <h2>Head-to-head model cost comparisons ({pairs.length} matchups)</h2>
+      <div class="link-grid-2">
+        {pairs.map((pair) => (
+          <a href={pair.href} class="link-card">
+            <div>
+              <h3>{pair.modelA.name} vs {pair.modelB.name}</h3>
+              <p>
+                {pair.tierGroup} &middot; {formatRate(pair.modelA.inputPer1M)}/{formatRate(pair.modelA.outputPer1M)} vs {formatRate(pair.modelB.inputPer1M)}/{formatRate(pair.modelB.outputPer1M)} per 1M tokens
+              </p>
+            </div>
+            <span class="matrix-link-text">Compare side-by-side &rarr;</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
