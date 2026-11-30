@@ -211,7 +211,7 @@ const html = `<!doctype html>
       </svg>
       <span class="brand-name">TokenScale</span>
     </div>
-    <div class="badge">6-IN-1 FINOPS BENCH · v2026.11 · ZERO TELEMETRY</div>
+    <div class="badge">6-IN-1 FINOPS BENCH · v${pricing.metadata.version} · ZERO TELEMETRY</div>
   </div>
 
   <div class="main">

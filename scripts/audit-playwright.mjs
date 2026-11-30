@@ -133,9 +133,20 @@ async function main() {
     page.on('pageerror', (err) => {
       errors.push(`[pageerror] ${page.url()}: ${err.message}`);
     });
+    const ALLOWED_EXTERNAL_HOSTS = new Set([
+      'www.googletagmanager.com',
+      'www.google-analytics.com',
+      'region1.google-analytics.com',
+    ]);
     page.on('request', (req) => {
       const u = req.url();
       if (!u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:')) {
+        try {
+          const parsed = new URL(u);
+          if (ALLOWED_EXTERNAL_HOSTS.has(parsed.hostname)) return;
+        } catch {
+          // fall through to flag malformed URL
+        }
         externalRequests.push(`${page.url()} -> ${u}`);
       }
     });

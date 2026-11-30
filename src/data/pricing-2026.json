@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "version": "2026.11",
-    "lastUpdated": "2026-11-28",
+    "version": "2026.12",
+    "lastUpdated": "2026-12-01",
     "currency": "USD",
     "notes": "Published list pricing for US Tier-1 regions. Update this single file quarterly to refresh all 6 simulators."
   },
@@ -124,13 +124,12 @@
       "provider": "Google",
       "tier": "Frontier",
       "contextWindow": 1000000,
-      "inputPer1M": 2.00,
-      "cachedInputPer1M": 0.10,
-      "outputPer1M": 10.00,
+      "inputPer1M": 4.00,
+      "cachedInputPer1M": 0.20,
+      "outputPer1M": 20.00,
       "supportsBatch": true,
       "batchDiscount": 0.50,
-      "isReasoning": true,
-      "tierNote": "Promotional pricing through 2026-11-30; reverts to $4.00 / $0.20 / $20.00 on 2026-12-01"
+      "isReasoning": true
     },
     {
       "id": "gemini-4-neon",
