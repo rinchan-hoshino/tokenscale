@@ -12,7 +12,7 @@ describe('1. LLM API & Prompt Caching Simulator', () => {
   it('computes positive costs and sorts ascending', () => {
     const res = calculateLlmApiCost(LLM_API_PRESETS.scaleup);
     expect(res.models.length).toBe(pricing.llmApiModels.length);
-    expect(res.models.length).toBe(17);
+    expect(res.models.length).toBe(18);
     expect(res.cheapestModel.monthlyTotal).toBeGreaterThan(0);
     for (let i = 1; i < res.models.length; i++) {
       expect(res.models[i].monthlyTotal).toBeGreaterThanOrEqual(res.models[i - 1].monthlyTotal);
@@ -173,12 +173,12 @@ describe('7. Markdown Export & Backlink Formatter', () => {
       'LLM API Cost',
       ['Model', 'Monthly Total'],
       [['GPT-6.2 Sol | Batch', '$1,200']],
-      'https://rinchan-hoshino.github.io/tokenscale/llm-api-cost-calculator/?dailyRequests=45000',
+      'https://tokenscale.pages.dev/llm-api-cost-calculator/?dailyRequests=45000',
       [1]
     );
     expect(md).toContain('### LLM API Cost');
     expect(md).toContain('| :--- | ---: |');
     expect(md).toContain('| GPT-6.2 Sol \\| Batch | $1,200 |');
-    expect(md).toContain('*Simulated with [TokenScale](https://rinchan-hoshino.github.io/tokenscale/llm-api-cost-calculator/?dailyRequests=45000)*');
+    expect(md).toContain('*Simulated with [TokenScale](https://tokenscale.pages.dev/llm-api-cost-calculator/?dailyRequests=45000)*');
   });
 });

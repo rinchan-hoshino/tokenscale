@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
-const BASE_PATH = '/tokenscale';
+const BASE_PATH = '';
 const LIVE_ORIGIN = process.env.AUDIT_ORIGIN || '';
 const OUT_GRID = process.env.AUDIT_OUT || '/tmp/finops-sim-audit.png';
 
@@ -45,9 +45,9 @@ function startStaticServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const urlPath = (req.url || '/').split('?')[0];
-      if (!urlPath.startsWith(BASE_PATH)) {
+      if (BASE_PATH && !urlPath.startsWith(BASE_PATH)) {
         res.writeHead(404);
-        res.end('Not found (expected /tokenscale prefix)');
+        res.end('Not found');
         return;
       }
       const rel = urlPath.slice(BASE_PATH.length) || '/';
@@ -185,7 +185,7 @@ async function main() {
           ogImage: document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '',
           twitterCard: document.querySelector('meta[name="twitter:card"]')?.getAttribute('content') || '',
         }));
-        if (!meta.ogImage.endsWith('/tokenscale/og-card.png')) {
+        if (!meta.ogImage.endsWith('/og-card.png')) {
           errors.push(`Missing or invalid og:image on ${route}: ${meta.ogImage}`);
         }
         if (meta.twitterCard !== 'summary_large_image') {
@@ -225,13 +225,13 @@ async function main() {
     await page.goto(`${origin}${BASE_PATH}/llm-api-cost-calculator/?dailyRequests=120000`, { waitUntil: 'networkidle' });
     await page.locator('#copyMdBtn').click();
     const copiedMd = await page.evaluate(() => navigator.clipboard.readText());
-    if (!copiedMd.includes('| Model |') || !copiedMd.includes('*Simulated with [TokenScale](https://rinchan-hoshino.github.io/tokenscale/llm-api-cost-calculator/')) {
+    if (!copiedMd.includes('| Model |') || !copiedMd.includes('*Simulated with [TokenScale](https://tokenscale.pages.dev/llm-api-cost-calculator/')) {
       errors.push(`Copy Markdown did not produce expected table/backlink: ${copiedMd.slice(0, 140)}`);
     }
 
     await page.locator('#copyEmbedBtn').click();
     const copiedEmbed = await page.evaluate(() => navigator.clipboard.readText());
-    if (!copiedEmbed.includes('<iframe src="https://rinchan-hoshino.github.io/tokenscale/llm-api-cost-calculator/') || !copiedEmbed.includes('embed=1')) {
+    if (!copiedEmbed.includes('<iframe src="https://tokenscale.pages.dev/llm-api-cost-calculator/') || !copiedEmbed.includes('embed=1')) {
       errors.push(`Copy Embed did not produce expected iframe snippet: ${copiedEmbed.slice(0, 140)}`);
     }
 

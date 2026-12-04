@@ -122,6 +122,8 @@ const CURATED_PAIR_IDS: [string, string, string][] = [
   ['deepseek-v4-pro', 'gpt-6.2-sol', 'Reasoning & Efficient'],
   ['gpt-6.1-terra', 'gemini-4-hydrogen', 'Reasoning & Efficient'],
   ['gpt-6.1-terra', 'deepseek-v4-pro', 'Reasoning & Efficient'],
+  ['gpt-6.1-terra', 'amazon-ergo-1.0', 'Reasoning & Efficient'],
+  ['amazon-ergo-1.0', 'deepseek-v4-pro', 'Reasoning & Efficient'],
   // High-volume & Budget matchups
   ['gemini-3.8-flash', 'deepseek-v4.1-flash', 'High-Volume & Budget'],
   ['claude-haiku-5.5', 'deepseek-v4.1-flash', 'High-Volume & Budget'],

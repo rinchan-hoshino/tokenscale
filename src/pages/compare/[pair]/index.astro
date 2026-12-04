@@ -3,6 +3,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import pricing from '../../../data/pricing-2026.json';
 import { SITE_ORIGIN, withBase } from '../../../data/simulators';
 import {
+  ALL_LLM_MODELS,
   cacheDiscountPct,
   formatContextWindow,
   formatPriceDiff,
@@ -151,7 +152,7 @@ const jsonLd = [
         <div class="controls-pane">
           <div class="control-row">
             <strong style="font-size:var(--text-body);color:var(--ink-primary);">Workload parameters</strong>
-            <a href={fullSimHref} style="font-size:var(--text-sm);font-weight:600;">Full 17-model bench &rarr;</a>
+            <a href={fullSimHref} style="font-size:var(--text-sm);font-weight:600;">Full {ALL_LLM_MODELS.length}-model bench &rarr;</a>
           </div>
 
           <div class="control-field">

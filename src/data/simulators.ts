@@ -1,5 +1,5 @@
-export const SITE_ORIGIN = 'https://rinchan-hoshino.github.io';
-export const BASE_PATH = '/tokenscale';
+export const SITE_ORIGIN = 'https://tokenscale.pages.dev';
+export const BASE_PATH = '';
 
 export function withBase(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
@@ -22,7 +22,7 @@ export const SIMULATORS: SimulatorMeta[] = [
     navLabel: 'LLM API',
     title: 'LLM API & Prompt Caching Cost Simulator',
     shortDesc:
-      'Compare OpenAI, Anthropic, Gemini, DeepSeek, xAI, and Qwen monthly spend with prompt cache hit rates, reasoning multipliers, and batch discounts.',
+      'Compare OpenAI, Anthropic, Gemini, DeepSeek, xAI, Amazon, and Qwen monthly spend with prompt cache hit rates, reasoning multipliers, and batch discounts.',
     ctaLabel: 'Open API simulator',
   },
   {

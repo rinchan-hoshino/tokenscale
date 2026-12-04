@@ -21,13 +21,13 @@ const jsonLd = [
     '@type': 'CollectionPage',
     name: 'LLM API Model Pricing Directory & Comparisons | TokenScale',
     url: `${SITE_ORIGIN}${withBase(canonicalPath)}`,
-    description: `Complete API pricing directory covering ${ALL_LLM_MODELS.length} flagship LLMs across OpenAI, Anthropic, Google Gemini, DeepSeek, xAI, and Alibaba Qwen plus ${pairs.length} head-to-head cost comparisons.`,
+    description: `Complete API pricing directory covering ${ALL_LLM_MODELS.length} flagship LLMs across OpenAI, Anthropic, Google Gemini, DeepSeek, xAI, Amazon, and Alibaba Qwen plus ${pairs.length} head-to-head cost comparisons.`,
   },
 ];
 ---
 <BaseLayout
   title="LLM API Model Pricing Directory & Comparisons | TokenScale"
-  description={`Compare published token rates across ${ALL_LLM_MODELS.length} LLM APIs (OpenAI, Anthropic, Google Gemini, DeepSeek, xAI, Qwen) and explore ${pairs.length} head-to-head monthly cost comparisons.`}
+  description={`Compare published token rates across ${ALL_LLM_MODELS.length} LLM APIs (OpenAI, Anthropic, Google Gemini, DeepSeek, xAI, Amazon, Qwen) and explore ${pairs.length} head-to-head monthly cost comparisons.`}
   canonicalPath={canonicalPath}
   jsonLd={jsonLd}
 >
@@ -44,7 +44,7 @@ const jsonLd = [
     <div class="container">
       <div class="control-row" style="margin-bottom:12px;">
         <h2 style="margin:0;">All {ALL_LLM_MODELS.length} LLM API model calculators</h2>
-        <a href={fullSimHref} class="btn-primary">Open 17-model simulator</a>
+        <a href={fullSimHref} class="btn-primary">Open {ALL_LLM_MODELS.length}-model simulator</a>
       </div>
       <div class="table-wrap" style="border-top:0;padding-top:0;">
         <table class="data-table">

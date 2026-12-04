@@ -20,7 +20,7 @@ const faqs = [
   },
   {
     question: 'How often are the model token rates updated?',
-    answer: `All rates are read from a single centralized pricing table (v${pricing.metadata.version}, last updated ${pricing.metadata.lastUpdated}) reflecting published US list pricing across OpenAI, Anthropic, Google, DeepSeek, xAI, and Alibaba Qwen.`,
+    answer: `All rates are read from a single centralized pricing table (v${pricing.metadata.version}, last updated ${pricing.metadata.lastUpdated}) reflecting published US list pricing across OpenAI, Anthropic, Google, DeepSeek, xAI, Amazon Bedrock, and Alibaba Qwen.`,
   },
 ];
 ---
@@ -28,7 +28,7 @@ const faqs = [
   simId="llm-api"
   pageTitle="LLM API & Prompt Caching Cost Simulator | TokenScale"
   h1="LLM API & Prompt Caching Cost Simulator"
-  subtitle="Compare monthly spend across OpenAI, Anthropic, Google Gemini, DeepSeek, xAI, and Alibaba Qwen with prompt cache hit rates, reasoning token multipliers, and batch API discounts."
+  subtitle="Compare monthly spend across OpenAI, Anthropic, Google Gemini, DeepSeek, xAI, Amazon Bedrock, and Alibaba Qwen with prompt cache hit rates, reasoning token multipliers, and batch API discounts."
   metaDescription="Interactive multivariable LLM API cost simulator comparing GPT-6.2 Sol, Claude Sonnet 5.5, Gemini 4 Carbon, DeepSeek V4 Pro, Grok 4.7, and Qwen 4 Max with prompt caching, thinking token multipliers, and batch discounts."
   canonicalPath="/llm-api-cost-calculator/"
   faqs={faqs}

@@ -205,9 +205,13 @@ const html = `<!doctype html>
   <div class="grid-bg"></div>
   <div class="top-bar">
     <div class="brand">
-      <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
-        <rect x="2" y="2" width="20" height="20" rx="4" fill="#1D4ED8" stroke="#60A5FA" stroke-width="1.5" />
-        <path d="M7 16V11.5M12 16V8.5M17 16V6.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+      <svg width="38" height="38" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 8 44 L 34 44 L 34 26 L 60 26 L 60 10 L 92 10 L 92 88 Q 50 76 8 88 Z" fill="#4F46E5" />
+        <g fill="#FFFFFF">
+          <rect x="36" y="52" width="4" height="4" /><rect x="36" y="56" width="4" height="4" /><rect x="36" y="60" width="4" height="4" />
+          <rect x="52" y="44" width="4" height="4" /><rect x="52" y="48" width="4" height="4" /><rect x="52" y="52" width="4" height="4" /><rect x="52" y="56" width="4" height="4" /><rect x="52" y="60" width="4" height="4" />
+          <rect x="68" y="36" width="4" height="4" /><rect x="68" y="40" width="4" height="4" /><rect x="68" y="44" width="4" height="4" /><rect x="68" y="48" width="4" height="4" /><rect x="68" y="52" width="4" height="4" /><rect x="68" y="56" width="4" height="4" /><rect x="68" y="60" width="4" height="4" />
+        </g>
       </svg>
       <span class="brand-name">TokenScale</span>
     </div>
@@ -279,7 +283,7 @@ const html = `<!doctype html>
 
   <div class="bottom-bar">
     <span>Shareable URLs &middot; One-click GitHub Markdown Tables &middot; Embeddable Widgets (?embed=1)</span>
-    <span class="url">rinchan-hoshino.github.io/tokenscale</span>
+    <span class="url">tokenscale.pages.dev</span>
   </div>
 </body>
 </html>`;

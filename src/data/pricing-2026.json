@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "2026.12",
-    "lastUpdated": "2026-12-01",
+    "lastUpdated": "2026-12-04",
     "currency": "USD",
     "notes": "Published list pricing for US Tier-1 regions. Update this single file quarterly to refresh all 6 simulators."
   },
@@ -189,30 +189,35 @@
       "name": "DeepSeek V4 Pro",
       "provider": "DeepSeek",
       "tier": "Reasoning",
+      "contextWindow": 1000000,
       "inputPer1M": 1.32,
       "cachedInputPer1M": 0.044,
       "outputPer1M": 3.96,
       "supportsBatch": false,
       "batchDiscount": 0.50,
-      "isReasoning": true
+      "isReasoning": true,
+      "tierNote": "Standard peak rate; 50% off-peak discount ($0.66 / $0.022 / $1.98 outside 01:00-04:00 & 06:00-10:00 UTC Mon-Fri)"
     },
     {
       "id": "deepseek-v4.1-flash",
       "name": "DeepSeek V4.1 Flash",
       "provider": "DeepSeek",
       "tier": "Efficient",
+      "contextWindow": 1000000,
       "inputPer1M": 0.30,
       "cachedInputPer1M": 0.006,
       "outputPer1M": 1.20,
       "supportsBatch": false,
       "batchDiscount": 0.50,
-      "isReasoning": false
+      "isReasoning": false,
+      "tierNote": "Standard peak rate; 50% off-peak discount ($0.15 / $0.003 / $0.60 outside 01:00-04:00 & 06:00-10:00 UTC Mon-Fri)"
     },
     {
       "id": "grok-4.7",
       "name": "Grok 4.7",
       "provider": "xAI",
       "tier": "Flagship",
+      "contextWindow": 500000,
       "inputPer1M": 2.00,
       "cachedInputPer1M": 0.50,
       "outputPer1M": 6.00,
@@ -227,6 +232,20 @@
         "outputPer1M": 12.00
       },
       "tierNote": "20% Batch API discount; 2x long-context tier (>=200K input tokens: $4.00 / $1.00 / $12.00)"
+    },
+    {
+      "id": "amazon-ergo-1.0",
+      "name": "Amazon Ergo 1.0",
+      "provider": "Amazon",
+      "tier": "Efficient",
+      "contextWindow": 1000000,
+      "inputPer1M": 1.00,
+      "cachedInputPer1M": 0.03,
+      "outputPer1M": 3.00,
+      "supportsBatch": false,
+      "batchDiscount": 0.0,
+      "isReasoning": true,
+      "tierNote": "Global Bedrock cross-region rate (Batch/Flex billed at standard baseline; US regional profile 1.1x)"
     },
     {
       "id": "qwen-4-max",
