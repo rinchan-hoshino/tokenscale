@@ -206,12 +206,8 @@ const html = `<!doctype html>
   <div class="top-bar">
     <div class="brand">
       <svg width="38" height="38" viewBox="0 0 100 100" aria-hidden="true">
-        <path d="M 8 44 L 34 44 L 34 26 L 60 26 L 60 10 L 92 10 L 92 88 Q 50 76 8 88 Z" fill="#4F46E5" />
-        <g fill="#FFFFFF">
-          <rect x="36" y="52" width="4" height="4" /><rect x="36" y="56" width="4" height="4" /><rect x="36" y="60" width="4" height="4" />
-          <rect x="52" y="44" width="4" height="4" /><rect x="52" y="48" width="4" height="4" /><rect x="52" y="52" width="4" height="4" /><rect x="52" y="56" width="4" height="4" /><rect x="52" y="60" width="4" height="4" />
-          <rect x="68" y="36" width="4" height="4" /><rect x="68" y="40" width="4" height="4" /><rect x="68" y="44" width="4" height="4" /><rect x="68" y="48" width="4" height="4" /><rect x="68" y="52" width="4" height="4" /><rect x="68" y="56" width="4" height="4" /><rect x="68" y="60" width="4" height="4" />
-        </g>
+        <path d="M 10 58 Q 42 52 58 10 L 90 10 L 90 90 L 26 90 L 10 74 Z" fill="#4F46E5" />
+        <path d="M 68 40 H 72 V 68 H 68 Z M 52 48 H 56 V 68 H 52 Z M 36 56 H 40 V 68 H 36 Z" fill="#FFFFFF" />
       </svg>
       <span class="brand-name">TokenScale</span>
     </div>
