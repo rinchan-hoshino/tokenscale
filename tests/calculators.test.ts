@@ -12,7 +12,7 @@ describe('1. LLM API & Prompt Caching Simulator', () => {
   it('computes positive costs and sorts ascending', () => {
     const res = calculateLlmApiCost(LLM_API_PRESETS.scaleup);
     expect(res.models.length).toBe(pricing.llmApiModels.length);
-    expect(res.models.length).toBe(18);
+    expect(res.models.length).toBe(19);
     expect(res.cheapestModel.monthlyTotal).toBeGreaterThan(0);
     for (let i = 1; i < res.models.length; i++) {
       expect(res.models[i].monthlyTotal).toBeGreaterThanOrEqual(res.models[i - 1].monthlyTotal);

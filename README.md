@@ -6,7 +6,7 @@ Live site: https://tokenscale.pages.dev/
 
 ## Simulators & Directories
 
-- **LLM API & Prompt Caching Cost Simulator** (`/llm-api-cost-calculator/`): Compare 18 frontier and open-weight models across prompt cache hit rates, reasoning multipliers, Batch API discounts, and long-context pricing cliffs.
+- **LLM API & Prompt Caching Cost Simulator** (`/llm-api-cost-calculator/`): Compare 19 frontier and open-weight models across prompt cache hit rates, reasoning multipliers, Batch API discounts, and long-context pricing cliffs.
 - **Model Pricing Directory & Head-to-Head Comparisons** (`/models/`, `/compare/*`): Per-model token calculators and side-by-side workload comparisons generated from `src/data/pricing-2026.json`.
 - **Local LLM GPU VRAM Calculator** (`/llm-vram-calculator/`): Dense and MoE weight quantization, GQA KV-cache sizing, concurrency overhead, and multi-GPU / Apple Silicon fit tables.
 - **Self-Hosted GPU vs API Break-Even** (`/gpu-vs-api-breakeven/`): Crossover volume modeling across B200, H200, H100, L40S, A100, and RTX 4090 instances.

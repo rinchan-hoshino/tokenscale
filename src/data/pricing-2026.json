@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "2026.12",
-    "lastUpdated": "2026-12-04",
+    "lastUpdated": "2026-12-05",
     "currency": "USD",
     "notes": "Published list pricing for US Tier-1 regions. Update this single file quarterly to refresh all 6 simulators."
   },
@@ -259,6 +259,20 @@
       "supportsBatch": true,
       "batchDiscount": 0.50,
       "isReasoning": true
+    },
+    {
+      "id": "qwen-4-35b-a3b",
+      "name": "Qwen 4 35B A3B",
+      "provider": "Alibaba",
+      "tier": "High-Volume",
+      "contextWindow": 1000000,
+      "inputPer1M": 0.06,
+      "cachedInputPer1M": 0.003,
+      "outputPer1M": 0.36,
+      "supportsBatch": true,
+      "batchDiscount": 0.50,
+      "isReasoning": true,
+      "tierNote": "Apache 2.0 open-weight 35B-A3B MoE (64K max output, adjustable reasoning effort, 50% Batch API discount)"
     }
   ],
   "vramModels": [
@@ -518,8 +532,8 @@
         "audioOutputPerMin": 0.060
       },
       {
-        "id": "gemini-3.8-live",
-        "name": "Gemini 3.8 Live API (S2S)",
+        "id": "gemini-4-live",
+        "name": "Gemini 4 Live API (S2S)",
         "audioInputPerMin": 0.005,
         "audioOutputPerMin": 0.018
       }

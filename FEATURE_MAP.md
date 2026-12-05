@@ -2,14 +2,14 @@
 
 TokenScale is a 100% static, client-side AI & Cloud Infrastructure FinOps simulator suite built with Astro 5 and vanilla TypeScript. Zero backend, zero database, zero external CDN or font requests, deployed to Cloudflare Pages at `https://tokenscale.pages.dev/`.
 
-## Routes (51 Pages + SEO Assets)
+## Routes (52 Pages + SEO Assets)
 
 | Route | Title | Engine | Charts & Interactive Features |
 | :--- | :--- | :--- | :--- |
 | `/` | Home & Quick Bench | `src/lib/calculators/llm-api.ts` | Immediate interactive LLM API quick bench + balanced 2×3 6-simulator matrix + Model Pricing Directory & Comparisons links + mobile `<select>` nav switcher |
-| `/llm-api-cost-calculator/` | LLM API & Prompt Caching Cost Simulator | `src/lib/calculators/llm-api.ts` | 18 models (GPT-6.2 Astra / Sol, GPT-6.1 Terra, GPT-6 Luna, Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5, Gemini 4 Carbon / Neon / Hydrogen / 3.8 Flash / 3.5 Flash-Lite, DeepSeek V4 Pro / V4.1 Flash, Grok 4.7, Amazon Ergo 1.0, Qwen 4 Max), prompt cache hit rate 0–95%, reasoning multiplier, Batch API toggle (50% / 20% per provider), long-context tier cliffs, horizontal comparison bar + cache sensitivity SVG curve |
-| `/models/` | Model Pricing Directory & Comparisons | `src/data/models-seo.ts` | Full static pricing table for all 18 LLM API models + directory of all 24 head-to-head comparison pages (`crawl depth <= 2`) |
-| `/models/[slug]/` (18 routes) | Per-Model API Pricing & Token Cost Calculator | `src/lib/calculators/llm-api.ts` | Auto-generated from `pricing-2026.json` for every model; pre-selected interactive calculator, official pricing breakdown, 10K/100K/1M req/day scenarios, `SoftwareApplication` + `FAQPage` JSON-LD, related comparisons & alternatives |
+| `/llm-api-cost-calculator/` | LLM API & Prompt Caching Cost Simulator | `src/lib/calculators/llm-api.ts` | 19 models (GPT-6.2 Astra / Sol, GPT-6.1 Terra, GPT-6 Luna, Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5, Gemini 4 Carbon / Neon / Hydrogen / 3.8 Flash / 3.5 Flash-Lite, DeepSeek V4 Pro / V4.1 Flash, Grok 4.7, Amazon Ergo 1.0, Qwen 4 Max / 35B A3B), prompt cache hit rate 0–95%, reasoning multiplier, Batch API toggle (50% / 20% per provider), long-context tier cliffs, horizontal comparison bar + cache sensitivity SVG curve |
+| `/models/` | Model Pricing Directory & Comparisons | `src/data/models-seo.ts` | Full static pricing table for all 19 LLM API models + directory of all 24 head-to-head comparison pages (`crawl depth <= 2`) |
+| `/models/[slug]/` (19 routes) | Per-Model API Pricing & Token Cost Calculator | `src/lib/calculators/llm-api.ts` | Auto-generated from `pricing-2026.json` for every model; pre-selected interactive calculator, official pricing breakdown, 10K/100K/1M req/day scenarios, `SoftwareApplication` + `FAQPage` JSON-LD, related comparisons & alternatives |
 | `/compare/[pair]/` (24 routes) | Head-to-Head Model Cost Comparison | `src/lib/calculators/llm-api.ts` | Side-by-side price diff (`% cheaper`), interactive workload comparison slider + native SVG bar chart, 10K/100K/1M req/day table, `SoftwareApplication` + `FAQPage` JSON-LD |
 | `/llm-vram-calculator/` | Local LLM GPU VRAM, KV-Cache & Quantization Sizing | `src/lib/calculators/llm-vram.ts` | 8B–552B Dense & MoE presets (Qwen3, Qwen3.8, Llama 4 Scout/Maverick, DeepSeek V4.1 Flash) + custom GQA geometry, FP16/BF16/FP8/Q8_0/Q6_K/Q4_K_M, 2K–128K context, concurrency, FP16/FP8/Q8 KV cache, stacked VRAM SVG bar + 12 GPU/Apple Silicon fit & tok/s table |
 | `/gpu-vs-api-breakeven/` | Self-Hosted GPU vs Managed LLM API Break-Even | `src/lib/calculators/gpu-vs-api.ts` | Daily token volume, input/output split, GPU utilization %, B200/H200/H100/L40S/A100/RTX 4090 hourly presets, exact crossover annotation on dual-series SVG curve |
@@ -17,7 +17,7 @@ TokenScale is a 100% static, client-side AI & Cloud Infrastructure FinOps simula
 | `/rag-vector-cost-calculator/` | RAG Vector Database & Embedding Cost Simulator | `src/lib/calculators/rag-vector.ts` | Document count, chunk size/overlap, 768/1536/3072-d, FP32/INT8/Binary quantization, monthly churn, sustained QPS; stacked SVG breakdown across pgvector, Qdrant, Pinecone, Weaviate |
 | `/voice-ai-cost-calculator/` | Realtime Voice AI Pipeline Cost Simulator | `src/lib/calculators/voice-ai.ts` | Daily calls, duration, VAD silence trimming %, telephony toggle; stacked per-minute SVG breakdown comparing cascaded STT+LLM+TTS vs native Speech-to-Speech |
 | `/about/` | Methodology & Pricing Sources | `src/data/pricing-2026.json` | Dataset version transparency, unit conventions (GiB vs decimal TB), published rate snapshot |
-| `/sitemap.xml` | Static XML Sitemap | `src/pages/sitemap.xml.ts` | Auto-generated sitemap covering all 48 routes (`lastmod` synced with `pricing-2026.json`) |
+| `/sitemap.xml` | Static XML Sitemap | `src/pages/sitemap.xml.ts` | Auto-generated sitemap covering all 52 routes (`lastmod` synced with `pricing-2026.json`) |
 | `/robots.txt` | Crawler Directives | `public/robots.txt` | Points crawlers to `/sitemap.xml` |
 | `/og-card.png` | Social Preview Card | `scripts/generate-og-card.mjs` | Crisp `1200×630` engineering FinOps Open Graph & Twitter `summary_large_image` card |
 
